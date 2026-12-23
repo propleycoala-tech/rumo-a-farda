@@ -508,8 +508,7 @@ function viewStats(){
 function installBlock(){
   const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
   if(standalone) return '<b>Instalado.</b><p class="sub" style="margin:6px 0 0">Você está usando o aplicativo instalado.</p>';
-  if(deferredInstall) return '<b>Instalar no celular</b><p class="sub" style="margin:6px 0 10px">Adiciona o Rumo à Farda à tela inicial, abre em tela cheia e funciona sem internet.</p><button class="btn gold" data-a="install">INSTALAR NO CELULAR</button>';
-  return '<b>Instalar no celular</b><p class="sub" style="margin:6px 0 0">No Chrome do Android, toque nos três pontos (menu) e escolha "Instalar app" ou "Adicionar à tela inicial". A opção só aparece quando o app está publicado em HTTPS (por exemplo, no GitHub Pages). Na prévia do Claude ela não funciona.</p>';
+  return '<b>Instalar no celular</b><p class="sub" style="margin:6px 0 10px">Adiciona o Rumo à Farda à tela inicial, abre em tela cheia e funciona sem internet.</p><button class="btn gold" data-a="install">INSTALAR APP</button>';
 }
 function viewProfile(){
   const p=me(); const dl=daysLeft(p);
@@ -697,9 +696,12 @@ function act(a,b){
     case 'import': { const msg=importQuestions($('#imp').value); toast(msg); return render(); }
     case 'export': return exportBackup();
     case 'install': {
-      if(!deferredInstall) return;
-      deferredInstall.prompt();
-      deferredInstall.userChoice.finally(()=>{ deferredInstall=null; render(); });
+      if(deferredInstall){
+        deferredInstall.prompt();
+        deferredInstall.userChoice.finally(()=>{ deferredInstall=null; render(); });
+        return;
+      }
+      alert('Para instalar:\n\n1. Abra este endereço no Google Chrome do Android (precisa ser o link publicado, não a prévia).\n2. Toque nos três pontos (menu) no canto superior direito.\n3. Escolha "Instalar app" ou "Adicionar à tela inicial".\n\nSe a opção não aparecer, confirme que os ícones icon-192.png e icon-512.png estão na pasta icons/ do site.');
       return;
     }
     case 'restore-none': return;
