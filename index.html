@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B1F3A">
+<meta name="description" content="Rumo à Farda: preparação para a Guarda Municipal de Marituba">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Rumo à Farda</title>
+<style>
+:root{--navy:#0B1F3A;--blue:#1F5FAD;--blue2:#3C7FD0;--ink:#1F2933;--mute:#6B7280;--bg:#F3F5F9;--card:#fff;--ok:#1E8E4E;--ok-bg:#E7F6EE;--bad:#C0392B;--bad-bg:#FBEAEA;--gold:#C9A227;--line:#E3E7EE;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+#app{max-width:520px;margin:0 auto;padding:16px 16px 100px;min-height:100vh}
+h1{font-size:19px;margin:6px 0 4px;color:var(--navy)}
+h2{font-size:15px;margin:16px 0 8px;color:var(--navy)}
+.sub{color:var(--mute);font-size:13px;margin:0 0 12px}
+.card{background:var(--card);border-radius:var(--r);padding:13px;box-shadow:0 1px 2px rgba(11,31,58,.06);margin-bottom:12px}
+.hero{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff}
+.hero .sub{color:#c9d7ec}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:20px;color:var(--navy)}
+.stat span{font-size:12px;color:var(--mute)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:700;background:var(--blue);color:#fff;cursor:pointer;text-align:center;font-family:inherit}
+.btn:active{transform:scale(.99)}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.small{display:inline-block;width:auto;padding:10px 14px;font-size:14px}
+.row>.btn{flex:1}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:10px;font-size:15px;color:var(--ink);cursor:pointer;font-family:inherit}
+.opt .l{flex:0 0 28px;height:28px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--navy)}
+.opt.sel{border-color:var(--blue);box-shadow:0 0 0 2px rgba(31,95,173,.15)}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg)}
+.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.fb{border-radius:12px;padding:12px;margin:6px 0 12px;font-size:14px;line-height:1.4}
+.fb.ok{background:var(--ok-bg);color:#135c32}
+.fb.bad{background:var(--bad-bg);color:#7b2219}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--gold));border-radius:99px}
+.chip{display:inline-block;font-size:12px;padding:4px 10px;border-radius:99px;background:#E8EFFA;color:var(--blue);margin:0 6px 6px 0}
+.tag{font-size:12px;color:var(--mute)}
+input,select,textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin:4px 0 12px;font-family:inherit}
+label{font-size:14px;color:var(--mute)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mute);font-size:11px;padding:4px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit}
+nav .ic{width:22px;height:22px}
+nav button.on{color:var(--blue);font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.empty{text-align:center;color:var(--mute);padding:24px 12px}
+.banner{background:#FFF7E0;border:1px solid #F0D98A;color:#6b5210;border-radius:12px;padding:12px;font-size:14px;margin-bottom:12px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--navy);font-size:20px}
+.nums{display:flex;flex-wrap:wrap;gap:6px}
+.nums button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer;color:var(--navy);font-family:inherit}
+.nums button.cur{border-color:var(--blue);background:#E8EFFA}
+.nums button.done{background:var(--navy);color:#fff;border-color:var(--navy)}
+.nums button.rev{box-shadow:inset 0 -4px 0 var(--gold)}
+.lv{width:56px;height:56px;border-radius:50%;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex:0 0 56px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-bottom:22px}
+.bars div{flex:1;background:var(--blue2);border-radius:6px 6px 0 0;min-height:2px;position:relative}
+.bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:10px;color:var(--mute);white-space:nowrap;overflow:visible}
+.toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:488px;margin:0 auto;background:var(--navy);color:#fff;padding:12px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;z-index:9}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav" style="display:none">
+  <button data-go="home"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+  <button data-go="study"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg><span>Estudar</span></button>
+  <button data-go="sim"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 13l2 2 4-4"/></svg><span>Simulados</span></button>
+  <button data-go="duo"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 13.5a6.5 6.5 0 0 1 3.5 6.5"/></svg><span>Nossa Missão</span></button>
+  <button data-go="profile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Perfil</span></button>
+</nav>
+<div id="toast" class="toast"></div>
+<script src="questions.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- Estrutura de referência (validar com o edital vigente) ---------- */
+const SUBJECTS = [
+  {id:'port',name:'Língua Portuguesa',topics:['Interpretação de texto','Ortografia','Acentuação','Classes de palavras','Concordância','Regência','Pontuação','Sintaxe']},
+  {id:'mat',name:'Matemática e Raciocínio Lógico',topics:['Operações básicas','Frações','Porcentagem','Regra de três','Proporção','Problemas matemáticos','Sequências lógicas','Raciocínio lógico']},
+  {id:'info',name:'Informática',topics:['Sistemas operacionais','Internet','Navegadores','Segurança da informação','Pacote de escritório','Arquivos e pastas']},
+  {id:'leg',name:'Legislação',topics:['Constituição Federal','Legislação municipal aplicável','Lei nº 13.022/2014','Outras normas expressamente exigidas pelo edital']},
+  {id:'esp',name:'Conhecimentos Específicos',topics:['Segurança pública','Atuação da Guarda Municipal','Direitos humanos','Cidadania','Prevenção da violência','Demais conteúdos previstos no edital']}
+];
+
+/* Questões de exemplo, autorais, para testar o fluxo. Não são questões de prova. */
+const SRC_AUTORAL = 'QUESTÃO AUTORAL (exemplo para teste, não é questão de prova)';
+const BUILTIN = [
+  {id:'b1',subject:'port',topic:'Acentuação',difficulty:'facil',q:'Qual palavra está escrita corretamente?',opts:['heroi','herói','heróico','herôi'],answer:1,
+   exp:'"Herói" é oxítona terminada em -oi, por isso recebe acento agudo.',alt:['Falta o acento agudo de oxítona terminada em -oi.',null,'Acento indevido: a palavra é paroxítona terminada em -o, sem acento.','Não existe acento circunflexo nessa palavra.'],source:SRC_AUTORAL},
+  {id:'b2',subject:'port',topic:'Concordância',difficulty:'medio',q:'Assinale a frase em que a concordância está correta.',opts:['Haviam três candidatos na sala.','Havia três candidatos na sala.','Houveram três candidatos na sala.','Fazem dez anos que estudo aqui.'],answer:1,
+   exp:'Haver no sentido de existir é impessoal e fica no singular. O mesmo vale para "fazer" indicando tempo: "faz dez anos".',alt:['Haver, no sentido de existir, é impessoal: fica no singular.',null,'Mesmo caso: a forma correta é "houve", no singular.','Fazer indicando tempo também é impessoal: "faz dez anos".'],source:SRC_AUTORAL},
+  {id:'b3',subject:'port',topic:'Pontuação',difficulty:'medio',q:'Qual frase está corretamente pontuada?',opts:['Estudar, todos os dias é essencial.','Estudar todos os dias, é essencial.','Estudar todos os dias é essencial.','Estudar, todos os dias, é essencial.'],answer:2,
+   exp:'O sujeito "estudar todos os dias" não deve ser separado do verbo "é" por vírgula.',alt:['A vírgula separa o sujeito do predicado.','A vírgula separa o sujeito do predicado.',null,'As vírgulas separam o sujeito do predicado.'],source:SRC_AUTORAL},
+  {id:'b4',subject:'mat',topic:'Porcentagem',difficulty:'facil',q:'Um item custa R$ 80,00. Com desconto de 25%, quanto ele passa a custar?',opts:['R$ 55,00','R$ 60,00','R$ 65,00','R$ 20,00'],answer:1,
+   exp:'25% de 80 é 20. Subtraindo 20 de 80, o preço fica em 60.',alt:['Subtraiu 25 reais em vez de 25%.',null,'Calculou um desconto de cerca de 19%, não de 25%.','Calculou só o valor do desconto, não o preço final.'],source:SRC_AUTORAL},
+  {id:'b5',subject:'mat',topic:'Regra de três',difficulty:'medio',q:'Se 4 agentes fazem uma ronda em 6 horas, quanto tempo levariam 8 agentes, no mesmo ritmo?',opts:['12 horas','3 horas','6 horas','4 horas'],answer:1,
+   exp:'Mais agentes juntos reduzem o tempo. Dobrar o número de agentes reduz o tempo pela metade: 6 ÷ 2 = 3 horas.',alt:['Multiplicou o tempo em vez de dividir.',null,'Manteve o tempo, mas o número de agentes mudou.','Usou 4, o número original de agentes, em vez da razão 2.'],source:SRC_AUTORAL},
+  {id:'b6',subject:'mat',topic:'Frações',difficulty:'facil',q:'Quanto é 2/3 de 36?',opts:['18','24','12','27'],answer:1,
+   exp:'Um terço de 36 é 12. Dois terços são 12 × 2 = 24.',alt:['Calculou metade de 36.',null,'Calculou apenas um terço de 36.','Errou a conta: 36 × 3 ÷ 4 dá 27.'],source:SRC_AUTORAL},
+  {id:'b7',subject:'mat',topic:'Sequências lógicas',difficulty:'facil',q:'Qual número completa a sequência 2, 4, 8, 16, __ ?',opts:['18','24','32','20'],answer:2,
+   exp:'Cada número é o dobro do anterior: 16 × 2 = 32.',alt:['Somou 2 ao anterior, mas o padrão é dobrar.','Somou 8, mas o padrão é dobrar.',null,'Somou 4, sem seguir o padrão da sequência.'],source:SRC_AUTORAL},
+  {id:'b8',subject:'info',topic:'Pacote de escritório',difficulty:'facil',q:'Qual atalho copia o conteúdo selecionado na maioria dos programas do Windows?',opts:['Ctrl + X','Ctrl + V','Ctrl + C','Ctrl + Z'],answer:2,
+   exp:'Ctrl + C copia; Ctrl + X recorta; Ctrl + V cola; Ctrl + Z desfaz a última ação.',alt:['Recorta o conteúdo, em vez de copiar.','Cola o conteúdo, não copia.',null,'Desfaz a última ação.'],source:SRC_AUTORAL},
+  {id:'b9',subject:'info',topic:'Segurança da informação',difficulty:'medio',q:'Qual atitude reduz mais o risco de uma conta ser invadida?',opts:['Usar a mesma senha em todos os sites','Anotar a senha em papel colado no computador','Ativar a verificação em duas etapas','Compartilhar a senha com colegas de estudo'],answer:2,
+   exp:'A verificação em duas etapas exige um segundo fator, além da senha, para entrar na conta.',alt:['Senha repetida: se um site vazar, todas as contas ficam expostas.','Senha exposta fisicamente facilita o acesso indevido.',null,'Compartilhar a senha aumenta o risco de acesso indevido.'],source:SRC_AUTORAL},
+  {id:'b10',subject:'mat',topic:'Operações básicas',difficulty:'facil',q:'Quanto é 7 × 8 − 6?',opts:['50','56','48','62'],answer:0,
+   exp:'Primeiro a multiplicação: 7 × 8 = 56. Depois a subtração: 56 − 6 = 50.',alt:[null,'Esqueceu de fazer a subtração.','Errou a tabuada: 7 × 8 não é 48.','Somou 6 em vez de subtrair.'],source:SRC_AUTORAL}
+];
+
+const DIFF = {facil:'Fácil',medio:'Médio',dificil:'Difícil'};
+const LEVELS = [[0,'Recruta'],[100,'Aspirante'],[300,'Cadete'],[600,'Agente em treinamento'],[1000,'Operador'],[1600,'Elite']];
+const REVIEW_GAPS = [1,3,7,14];
+const KEY = 'rumo-a-farda:v1';
+
+/* ---------- Utilitários ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s===undefined||s===null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (a,b) => b ? Math.round(a/b*100) : 0;
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays = n => { const d=new Date(); d.setDate(d.getDate()+n); return ymd(d); };
+const startOfDay = () => { const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); };
+const uid = () => Math.random().toString(36).slice(2,10);
+const shuffle = a => a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const toggle = (arr,v) => { const i=arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); };
+const fmt = ms => { const s=Math.floor(Math.max(0,ms)/1000); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
+const subjName = id => (SUBJECTS.find(s=>s.id===id)||{name:id}).name;
+const bank = () => BUILTIN.concat(OFFICIAL, db.custom);
+const byId = id => bank().find(q=>q.id===id) || null;
+const me = () => db.profiles.find(p=>p.id===db.current) || null;
+
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ---------- Persistência local ---------- */
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY));
+    if(d && d.v===1){ d.custom=d.custom||[]; d.profiles=d.profiles||[]; return d; }
+  }catch(e){}
+  return {v:1,profiles:[],current:null,custom:[],sim:null};
+}
+function save(){
+  db.sim = SIM || null;
+  db.session = S || null;
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch(e){ toast('Não foi possível salvar neste aparelho.'); }
+}
+function newProfile(name,goal){
+  return {id:uid(),name,goal,examDate:'',xp:0,days:[],log:[],correct:{},errors:{},reviewed:{},favs:[],notes:{},sims:[],last:null};
+}
+
+/* ---------- Estatísticas e regras ---------- */
+function statsOf(p,fn){
+  const L = fn ? p.log.filter(fn) : p.log;
+  const c = L.filter(x=>x.ok).length;
+  return {n:L.length, c, rate:pct(c,L.length)};
+}
+function bySubject(p){ const o={}; SUBJECTS.forEach(s=>o[s.id]=statsOf(p,x=>x.s===s.id)); return o; }
+function topicStats(p){
+  const m={};
+  p.log.forEach(x=>{
+    if(!x.tp) return;
+    const k=x.s+'|'+x.tp;
+    const t=m[k]||(m[k]={s:x.s,tp:x.tp,n:0,c:0});
+    t.n++; if(x.ok) t.c++;
+  });
+  return Object.values(m).filter(t=>t.n>=5).map(t=>({...t,rate:pct(t.c,t.n)})).sort((a,b)=>a.rate-b.rate);
+}
+function level(xp){
+  let i=0;
+  while(i+1<LEVELS.length && xp>=LEVELS[i+1][0]) i++;
+  const next=LEVELS[i+1];
+  return {n:i+1,name:LEVELS[i][1],cur:LEVELS[i][0],next:next?next[0]:null};
+}
+function markDay(p){ const t=ymd(new Date()); if(!p.days.includes(t)) p.days.push(t); }
+function streak(p){
+  const set=new Set(p.days); const d=new Date();
+  if(!set.has(ymd(d))) d.setDate(d.getDate()-1);
+  let n=0; while(set.has(ymd(d))){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+function daysLeft(p){
+  if(!p.examDate) return null;
+  return Math.round((new Date(p.examDate+'T00:00:00')-startOfDay())/864e5);
+}
+function pickQuestions(p,subj,count){
+  const seen=new Set(p.log.map(x=>x.q));
+  const pool=bank().filter(q=>!subj||q.subject===subj);
+  const fresh=shuffle(pool.filter(q=>!seen.has(q.id)));
+  const old=shuffle(pool.filter(q=>seen.has(q.id)));
+  return fresh.concat(old).slice(0,count).map(q=>q.id);
+}
+function dueReviews(p){
+  const t=ymd(new Date());
+  return Object.keys(p.errors).filter(id=>p.errors[id].due<=t && byId(id));
+}
+function mission(p){
+  const bs=bySubject(p); let subj=null, worst=101;
+  SUBJECTS.forEach(s=>{
+    const st=bs[s.id];
+    if(st.n>=5 && st.rate<worst && bank().some(q=>q.subject===s.id)){ worst=st.rate; subj=s.id; }
+  });
+  if(!subj){ const any=SUBJECTS.find(s=>bank().some(q=>q.subject===s.id)); subj=any?any.id:null; }
+  return subj;
+}
+/* Registra uma resposta. XP só na primeira vez que a questão é acertada. */
+function applyAnswer(p,q,choice,isReview){
+  const ok = choice===q.answer;
+  const before = level(p.xp).n;
+  let gain=0;
+  if(ok && !p.correct[q.id]){ gain+=10; p.correct[q.id]=true; }
+  if(ok && isReview && p.errors[q.id] && !p.reviewed[q.id]){ gain+=5; p.reviewed[q.id]=true; }
+  p.xp+=gain;
+  if(!ok){
+    p.errors[q.id]={step:0,due:addDays(1)};
+  } else if(isReview && p.errors[q.id]){
+    const st=p.errors[q.id].step+1;
+    if(st>=REVIEW_GAPS.length) delete p.errors[q.id];
+    else p.errors[q.id]={step:st,due:addDays(REVIEW_GAPS[st])};
+  }
+  p.log.push({q:q.id,s:q.subject,tp:q.topic,ok,t:Date.now()});
+  markDay(p);
+  return {gain, lvlUp: level(p.xp).n>before};
+}
+
+/* ---------- Estado de tela ---------- */
+let db = load();
+let SIM = db.sim || null;
+let S = db.session || null;
+let VIEW = 'home', TAB = 'materias', RES = null, ticker = null, deferredInstall = null;
+
+function go(v){ VIEW=v; render(); window.scrollTo(0,0); }
+
+function render(){
+  if(!db.profiles.length){ $('#nav').style.display='none'; $('#app').innerHTML=viewSetup(); return; }
+  if(!me()){ db.current=db.profiles[0].id; save(); }
+  $('#nav').style.display='flex';
+  const map={home:viewHome,study:viewStudy,session:viewSession,sim:viewSimSetup,prova:viewProva,simres:viewSimRes,duo:viewDuo,stats:viewStats,profile:viewProfile};
+  $('#app').innerHTML=(map[VIEW]||viewHome)();
+  const navKey={home:'home',stats:'home',study:'study',session:'study',sim:'sim',prova:'sim',simres:'sim',duo:'duo',profile:'profile'}[VIEW]||'home';
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===navKey));
+}
+
+/* ---------- Telas ---------- */
+function viewSetup(){
+  return `<div class="card hero" style="margin-top:24px"><h1 style="color:#fff">RUMO À FARDA</h1><p class="sub">SUA PREPARAÇÃO. SUA DISCIPLINA. SUA APROVAÇÃO.</p></div>
+  <div class="card"><h2 style="margin-top:0">Criar seu perfil</h2>
+  <label>Seu nome de exibição</label><input id="nm" maxlength="30" placeholder="Como você quer ser chamado">
+  <label>Meta diária de questões</label><select id="gl">${[5,10,15,20].map(n=>`<option value="${n}" ${n===10?'selected':''}>${n} questões por dia</option>`).join('')}</select>
+  <button class="btn" data-a="create">CRIAR PERFIL</button>
+  <p class="tag" style="margin-top:12px">O perfil fica neste aparelho e não tem senha. A autenticação segura e a sincronização entre celulares dependem do backend (Supabase), que ainda não está integrado.</p></div>`;
+}
+
+function viewHome(){
+  const p=me(); const L=level(p.xp);
+  const prog = L.next ? pct(p.xp-L.cur, L.next-L.cur) : 100;
+  const st=statsOf(p);
+  const subj=mission(p);
+  const avail=subj?bank().filter(q=>q.subject===subj).length:0;
+  const n=subj?Math.min(p.goal,avail):0;
+  const todayN=p.log.filter(x=>x.t>=startOfDay()).length;
+  const weak=topicStats(p).slice(0,3);
+  const dl=daysLeft(p);
+  return `<div class="card hero">
+    <div class="row"><div><div class="sub" style="margin:0">Olá, ${esc(p.name)}</div>
+    <h1 style="color:#fff;margin:4px 0">${esc(L.name)}</h1>
+    <div class="sub">Nível ${L.n} · ${p.xp} XP${L.next?` · faltam ${L.next-p.xp} para o próximo nível`:''}</div></div>
+    <div class="lv">${L.n}</div></div>
+    <div class="bar" style="margin-top:12px;background:rgba(255,255,255,.25)"><i style="width:${prog}%"></i></div>
+    ${dl!==null?`<div class="sub" style="margin:10px 0 0">${dl>=0?`Faltam ${dl} dias para a prova`:'A data informada para a prova já passou'}</div>`:''}
+  </div>
+  <div class="grid" style="margin-bottom:12px">
+    <div class="stat"><b>${streak(p)}</b><span>dias de sequência</span></div>
+    <div class="stat"><b>${Math.min(todayN,p.goal)}/${p.goal}</b><span>meta de hoje</span></div>
+    <div class="stat"><b>${st.n}</b><span>questões respondidas</span></div>
+    <div class="stat"><b>${st.n?st.rate+'%':'—'}</b><span>taxa de acertos</span></div>
+  </div>
+  <div class="card"><div class="tag">MISSÃO DE HOJE</div>
+    ${subj?`<h2 style="margin:4px 0 6px">${esc(subjName(subj))}</h2><p class="sub">${n} questões · cerca de ${Math.ceil(n*1.5)} min</p><button class="btn gold" data-a="mission">INICIAR TREINAMENTO</button>`
+          :`<p class="sub" style="margin:6px 0 0">Ainda não há questões cadastradas. Importe questões validadas em Perfil.</p>`}
+  </div>
+  <div class="card"><b>Pontos a reforçar</b>
+    ${weak.length?weak.map(t=>`<div class="row" style="margin-top:8px"><span>${esc(t.tp)} <span class="tag">${esc(subjName(t.s))}</span></span><b>${t.rate}%</b></div>`).join('')
+      :`<p class="sub" style="margin:6px 0 0">Responda pelo menos 5 questões de um assunto para identificar pontos fracos.</p>`}
+  </div>
+  <div style="display:grid;gap:10px">
+    <button class="btn ghost" data-a="continue">Continuar de onde parei</button>
+    <button class="btn ghost" data-a="err-all">Revisar meus erros</button>
+    <button class="btn ghost" data-go="sim">Iniciar simulado</button>
+    <button class="btn ghost" data-go="duo">Desafio com minha dupla</button>
+    <button class="btn ghost" data-go="stats">Meu desempenho</button>
+  </div>`;
+}
+
+function viewStudy(){
+  const p=me();
+  const tabs=[['materias','Matérias'],['revisar','Revisões'],['erros','Meus erros'],['favs','Favoritos']];
+  let h=`<h1>Estudar</h1><div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0 14px">${tabs.map(([k,l])=>`<button class="btn small ${TAB===k?'':'ghost'}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`;
+  if(TAB==='materias'){
+    h+=`<div class="banner">Estrutura inicial de referência. Confirme com o edital vigente e as retificações antes de usar como fonte.</div>`;
+    h+=SUBJECTS.map(s=>{
+      const avail=bank().filter(q=>q.subject===s.id).length;
+      const st=statsOf(p,x=>x.s===s.id);
+      return `<div class="card"><div class="row"><b>${esc(s.name)}</b><span class="tag">${st.n?st.rate+'% de acerto':'sem respostas'}</span></div>
+        <div style="margin:8px 0">${s.topics.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>
+        <p class="tag">${avail} questão(ões) cadastrada(s)</p>
+        ${avail?`<button class="btn small" style="margin-top:8px" data-a="subj" data-s="${s.id}">Estudar</button>`:'<p class="tag">Sem questões validadas ainda. Importe em Perfil.</p>'}</div>`;
+    }).join('');
+    h+=`<div class="card"><b>Treinamento rápido</b><p class="sub">Começa pelos assuntos que ainda não foram respondidos.</p>
+      <div class="row" style="gap:8px"><button class="btn ghost" data-a="quick" data-n="3">5 min</button><button class="btn ghost" data-a="quick" data-n="5">10 min</button><button class="btn ghost" data-a="quick" data-n="10">20 min</button></div></div>`;
+  } else if(TAB==='revisar'){
+    const due=dueReviews(p);
+    h+= due.length
+      ? `<div class="card"><b>${due.length} questão(ões) para revisar hoje</b><p class="sub">Erros voltam em intervalos crescentes: 1, 3, 7 e 14 dias.</p><button class="btn" data-a="review">INICIAR REVISÃO</button></div>`
+      : `<div class="card empty">Nenhuma revisão para hoje. Questões erradas voltam aqui automaticamente.</div>`;
+  } else if(TAB==='erros'){
+    const ids=Object.keys(p.errors).filter(id=>byId(id));
+    if(!ids.length) h+=`<div class="card empty">Nenhum erro registrado. Quando errar uma questão, ela aparece aqui.</div>`;
+    else {
+      h+=`<button class="btn" style="margin-bottom:12px" data-a="err-all">REFAZER TODOS OS ERROS (${ids.length})</button>`;
+      h+=ids.map(id=>{
+        const q=byId(id);
+        return `<div class="card"><span class="chip">${esc(subjName(q.subject))}</span><span class="chip">${esc(q.topic)}</span>
+          <p style="margin:8px 0">${esc(q.q)}</p>
+          <p class="tag" style="margin:0">Resposta correta: ${'ABCD'[q.answer]}) ${esc(q.opts[q.answer])}</p>
+          <label style="display:block;margin-top:8px">Minha anotação</label>
+          <textarea rows="2" data-note="${id}">${esc(p.notes[id]||'')}</textarea>
+          <div class="row"><span class="tag">Próxima revisão: ${esc(p.errors[id].due)}</span><button class="btn small ghost" data-a="rm-err" data-id="${id}">Remover</button></div></div>`;
+      }).join('');
+    }
+  } else if(TAB==='favs'){
+    const ids=p.favs.filter(id=>byId(id));
+    if(!ids.length) h+=`<div class="card empty">Nenhuma questão favorita. Use o botão Favoritar após responder.</div>`;
+    else {
+      h+=`<button class="btn" style="margin-bottom:12px" data-a="fav-all">ESTUDAR FAVORITAS (${ids.length})</button>`;
+      h+=ids.map(id=>{
+        const q=byId(id);
+        return `<div class="card"><span class="chip">${esc(subjName(q.subject))}</span><p style="margin:8px 0">${esc(q.q)}</p>
+          <div class="row"><span class="tag">${esc(q.topic)}</span><button class="btn small ghost" data-a="rm-fav" data-id="${id}">Remover</button></div></div>`;
+      }).join('');
+    }
+  }
+  return h;
+}
+
+function viewSession(){
+  if(!S) return viewStudy();
+  if(S.i>=S.ids.length) return viewSessionEnd();
+  const p=me(); const q=byId(S.ids[S.i]);
+  const right = S.done && S.sel===q.answer;
+  let h=`<div class="row"><button class="btn small ghost" data-a="exit">Sair</button><span class="tag">${S.i+1} de ${S.ids.length} · ${esc(S.title)}</span></div>
+  <div class="bar" style="margin:10px 0 16px"><i style="width:${pct(S.i,S.ids.length)}%"></i></div>
+  <div class="card"><span class="chip">${esc(subjName(q.subject))}</span><span class="chip">${esc(q.topic)}</span><span class="chip">${DIFF[q.difficulty]||''}</span>
+  <p style="font-size:15px;line-height:1.45;margin:8px 0 0"><b>Questão ${S.i+1}.</b> ${esc(q.q)}</p></div>`;
+  q.opts.forEach((o,k)=>{
+    let c='opt';
+    if(!S.done && S.sel===k) c+=' sel';
+    if(S.done){ if(k===q.answer) c+=' ok'; else if(S.sel===k) c+=' bad'; }
+    h+=`<button class="${c}" data-a="pick" data-k="${k}" ${S.done?'disabled':''}><span class="l">${'ABCD'[k]}</span><span>${esc(o)}</span></button>`;
+  });
+  if(!S.done){
+    h+=`<button class="btn" data-a="confirm" ${S.sel===null?'disabled':''}>CONFIRMAR RESPOSTA</button>`;
+  } else {
+    h+=`<div class="fb ${right?'ok':'bad'}">${right
+        ?`<b>Resposta certa!</b> Você ganhou ${S.lastGain} XP nesta resposta.`
+        :`<b>Não foi desta vez.</b> A resposta correta é a ${'ABCD'[q.answer]}: ${esc(q.opts[q.answer])}.`}
+      <p style="margin:8px 0 0">${esc(q.exp)}</p>
+      ${!right && q.alt && q.alt[S.sel] ? `<p style="margin:8px 0 0">Por que a ${'ABCD'[S.sel]} está errada: ${esc(q.alt[S.sel])}</p>` : ''}
+      <p class="tag" style="margin:8px 0 0">${esc(q.source)}</p></div>
+    <div class="row" style="gap:8px"><button class="btn ghost" data-a="fav">${p.favs.includes(q.id)?'Remover dos favoritos':'Favoritar'}</button><button class="btn" data-a="next">${S.i+1<S.ids.length?'PRÓXIMA QUESTÃO':'VER RESULTADO'}</button></div>`;
+  }
+  return h;
+}
+
+function viewSessionEnd(){
+  return `<div class="card hero"><h1 style="color:#fff">Sessão concluída</h1><p class="sub">${esc(S.title)}</p></div>
+  <div class="grid"><div class="stat"><b>${S.n}</b><span>respondidas</span></div><div class="stat"><b>${pct(S.ok,S.n)}%</b><span>de acerto</span></div>
+  <div class="stat"><b>${S.ok}</b><span>corretas</span></div><div class="stat"><b>+${S.gain}</b><span>XP ganho</span></div></div>
+  <button class="btn" style="margin-top:12px" data-a="exit">VOLTAR AO ESTUDO</button>`;
+}
+
+function viewSimSetup(){
+  const p=me(); const avail=bank().length;
+  const hist=p.sims.slice(0,10);
+  const histHTML = hist.length
+    ? `<div class="card"><b>Evolução (últimos simulados)</b><div class="bars" style="margin-top:14px">${hist.slice().reverse().map(s=>`<div style="height:${Math.max(4,s.nota)}%"><span>${esc(s.d.slice(5))}</span></div>`).join('')}</div></div>
+       ${hist.map(s=>`<div class="card row"><div><b>${s.nota}%</b> · ${s.ok}/${s.total} acertos</div><span class="tag">${esc(s.d)}</span></div>`).join('')}`
+    : `<div class="card empty">Nenhum simulado realizado ainda.</div>`;
+  return `<h1>Simulados</h1><p class="sub">As questões não se repetem dentro do mesmo simulado.</p>
+  ${SIM?`<div class="card"><b>Simulado em andamento</b><p class="tag">Tempo restante: <span id="clock">${fmt(SIM.end-Date.now())}</span></p><button class="btn" data-go="prova">VOLTAR AO SIMULADO</button></div>`:''}
+  <div class="card"><label>Número de questões</label>
+    <input id="sq" type="number" min="1" max="${Math.max(avail,1)}" value="${Math.min(20,Math.max(avail,1))}">
+    <label>Tempo em minutos (configurável; o tempo oficial depende do edital)</label>
+    <input id="sm" type="number" min="1" max="300" value="30">
+    <p class="tag">Questões disponíveis no banco: ${avail}.</p>
+    <button class="btn" data-a="sim-start" ${avail?'':'disabled'}>INICIAR SIMULADO</button></div>
+  <h2>Histórico</h2>${histHTML}`;
+}
+
+function viewProva(){
+  if(!SIM) return viewSimSetup();
+  const q=byId(SIM.ids[SIM.i]);
+  const answered=Object.keys(SIM.ans).length;
+  return `<div class="row"><span class="timer" id="clock">${fmt(SIM.end-Date.now())}</span><button class="btn small ghost" data-a="simfin">Finalizar</button></div>
+  <p class="tag">${answered}/${SIM.ids.length} respondidas. O gabarito aparece somente ao finalizar.</p>
+  <div class="nums" style="margin:12px 0">${SIM.ids.map((id,k)=>`<button class="${k===SIM.i?'cur':''} ${SIM.ans[id]!==undefined?'done':''} ${SIM.flag[id]?'rev':''}" data-a="simgo" data-k="${k}">${k+1}</button>`).join('')}</div>
+  <div class="card"><span class="chip">${esc(subjName(q.subject))}</span><p style="font-size:15px;line-height:1.45;margin:8px 0 0"><b>Questão ${SIM.i+1}.</b> ${esc(q.q)}</p></div>
+  ${q.opts.map((o,k)=>`<button class="opt ${SIM.ans[q.id]===k?'sel':''}" data-a="simpick" data-k="${k}"><span class="l">${'ABCD'[k]}</span><span>${esc(o)}</span></button>`).join('')}
+  <div class="row" style="gap:8px"><button class="btn ghost" data-a="simprev">Anterior</button><button class="btn ghost" data-a="simflag">${SIM.flag[q.id]?'Desmarcar':'Revisar depois'}</button><button class="btn" data-a="simnext">Próxima</button></div>`;
+}
+
+function viewSimRes(){
+  if(!RES) return viewSimSetup();
+  const r=RES;
+  const subs=SUBJECTS.filter(s=>r.bySubj[s.id]).map(s=>{
+    const x=r.bySubj[s.id]; const rt=pct(x.c,x.n);
+    return `<div class="card"><div class="row"><b>${esc(s.name)}</b><span class="tag">${x.c}/${x.n} · ${rt}%</span></div><div class="bar" style="margin-top:8px"><i style="width:${rt}%"></i></div></div>`;
+  }).join('');
+  const wrongs=r.items.filter(it=>it.ans!==it.q.answer);
+  return `<div class="card hero"><div class="sub" style="margin:0">Resultado do simulado${r.auto?' (tempo esgotado)':''}</div>
+  <h1 style="color:#fff">${r.nota}%</h1><div class="sub">Percentual de acerto. A pontuação oficial depende do edital e ainda não está implementada.</div></div>
+  <div class="grid"><div class="stat"><b>${r.ok}</b><span>acertos</span></div><div class="stat"><b>${r.wrong}</b><span>erros</span></div>
+  <div class="stat"><b>${r.blank}</b><span>em branco</span></div><div class="stat"><b>${fmt(r.sec*1000)}</b><span>tempo utilizado</span></div></div>
+  <p class="tag" style="margin-top:10px">+${r.gain} XP ganhos neste simulado.</p>
+  <h2>Por matéria</h2>${subs||'<div class="card empty">Sem dados.</div>'}
+  <h2>Gabarito comentado das questões erradas</h2>
+  ${wrongs.length?wrongs.map(it=>`<div class="card"><p style="margin:0 0 8px"><b>${esc(it.q.q)}</b></p>
+    <p class="tag" style="margin:0 0 6px">${it.ans===null?'Em branco':'Sua resposta: '+'ABCD'[it.ans]}. Correta: ${'ABCD'[it.q.answer]}) ${esc(it.q.opts[it.q.answer])}</p>
+    <p style="margin:0">${esc(it.q.exp)}</p></div>`).join(''):'<div class="card empty">Nenhum erro neste simulado.</div>'}
+  <button class="btn" style="margin-top:12px" data-a="res-close">VOLTAR AOS SIMULADOS</button>`;
+}
+
+function viewDuo(){
+  const ps=db.profiles;
+  if(ps.length<2){
+    return `<h1>Nossa Missão</h1><p class="sub">Ambiente compartilhado da dupla.</p>
+    <div class="card empty">Adicione o segundo candidato em Perfil para comparar os desempenhos.</div>
+    <div class="banner">Neste protótipo os dois perfis ficam no mesmo aparelho. Para acompanhar o progresso um do outro em celulares diferentes, é preciso o backend (Supabase), que ainda não está integrado. Incentivos e metas compartilhadas também dependem dele.</div>`;
+  }
+  const rows=ps.map(p=>{
+    const t=p.log.filter(x=>x.t>=startOfDay());
+    const c=t.filter(x=>x.ok).length;
+    return {p,today:t.length,tc:c,tr:pct(c,t.length),all:statsOf(p),xp:p.xp,streak:streak(p),lvl:level(p.xp)};
+  });
+  const sorted=[...rows].sort((a,b)=>b.tc-a.tc || b.tr-a.tr);
+  const tie = sorted.length>1 && sorted[0].tc===sorted[1].tc && sorted[0].tr===sorted[1].tr;
+  return `<h1>Nossa Missão</h1><p class="sub">Desafio do dia: vence quem acerta mais. Em caso de empate, vence a maior taxa de acerto. Responder muito sem acertar não basta.</p>
+  <div class="card"><div class="row"><b>Desafio de hoje</b><span class="tag">${tie?'Empate':'Líder: '+esc(sorted[0].p.name)}</span></div>
+  ${sorted.map((r,k)=>`<div class="row" style="margin-top:12px"><div><b>${k+1}. ${esc(r.p.name)}</b><div class="tag">${r.today} respondidas · ${r.tc} acertos · ${r.tr}% de acerto hoje</div></div><span class="chip">${r.lvl.name}</span></div>`).join('')}</div>
+  <h2>Comparativo geral</h2>
+  ${rows.map(r=>`<div class="card"><b>${esc(r.p.name)}</b>
+    <div class="grid" style="margin-top:10px">
+      <div class="stat"><b>${r.all.n}</b><span>questões respondidas</span></div>
+      <div class="stat"><b>${r.all.n?r.all.rate+'%':'—'}</b><span>taxa de acertos</span></div>
+      <div class="stat"><b>${r.xp}</b><span>XP</span></div>
+      <div class="stat"><b>${r.streak}</b><span>dias de sequência</span></div>
+    </div></div>`).join('')}
+  <div class="banner" style="margin-top:12px">Desafios individuais e coletivos, incentivos e metas compartilhadas dependem do backend, ainda não integrado.</div>`;
+}
+
+function viewStats(){
+  const p=me(); const now=Date.now();
+  if(!p.log.length){
+    return `<h1>Meu desempenho</h1><div class="card empty">Ainda não há dados. Responda algumas questões para ver seus números aqui. Nenhum valor é estimado ou fictício.</div>`;
+  }
+  const since=t=>p.log.filter(x=>x.t>=t).length;
+  const sd=startOfDay();
+  const days7=[];
+  for(let k=6;k>=0;k--){
+    const d=new Date(); d.setDate(d.getDate()-k); d.setHours(0,0,0,0);
+    const s=d.getTime(), e=s+864e5;
+    days7.push({l:'DSTQQSS'[d.getDay()], n:p.log.filter(x=>x.t>=s&&x.t<e).length});
+  }
+  const mx=Math.max(1,...days7.map(x=>x.n));
+  const ts=topicStats(p);
+  const strong=ts.slice().reverse().slice(0,3);
+  const weak=ts.slice(0,3);
+  const all=statsOf(p);
+  return `<h1>Meu desempenho</h1><p class="sub">Todos os números vêm do seu histórico de respostas.</p>
+  <div class="grid">
+    <div class="stat"><b>${since(sd)}</b><span>respondidas hoje</span></div>
+    <div class="stat"><b>${since(now-7*864e5)}</b><span>respondidas na semana</span></div>
+    <div class="stat"><b>${since(now-30*864e5)}</b><span>respondidas no mês</span></div>
+    <div class="stat"><b>${all.rate}%</b><span>acerto geral (${all.n} respostas)</span></div>
+    <div class="stat"><b>${Object.keys(p.reviewed).length}</b><span>erros revisados com acerto</span></div>
+    <div class="stat"><b>${p.sims.length}</b><span>simulados realizados</span></div>
+  </div>
+  <h2>Respostas nos últimos 7 dias</h2>
+  <div class="card"><div class="bars">${days7.map(x=>`<div style="height:${Math.round(x.n/mx*100)}%"><span>${x.l}</span></div>`).join('')}</div></div>
+  <h2>Por matéria</h2>
+  ${SUBJECTS.map(s=>{const st=statsOf(p,x=>x.s===s.id); return `<div class="card"><div class="row"><b>${esc(s.name)}</b><span class="tag">${st.n?st.rate+'%':'sem dados'}</span></div><div class="bar" style="margin-top:8px"><i style="width:${st.rate}%"></i></div><p class="tag" style="margin:6px 0 0">${st.n} respostas</p></div>`;}).join('')}
+  <h2>Matérias fortes</h2>
+  <div class="card">${strong.length?strong.map(t=>`<div class="row" style="margin-top:6px"><span>${esc(t.tp)} <span class="tag">${esc(subjName(t.s))}</span></span><b>${t.rate}%</b></div>`).join(''):'<p class="sub" style="margin:0">Ainda não há assuntos com pelo menos 5 respostas.</p>'}</div>
+  <h2>Matérias fracas</h2>
+  <div class="card">${weak.length?weak.map(t=>`<div class="row" style="margin-top:6px"><span>${esc(t.tp)} <span class="tag">${esc(subjName(t.s))}</span></span><b>${t.rate}%</b></div>`).join(''):'<p class="sub" style="margin:0">Ainda não há assuntos com pelo menos 5 respostas.</p>'}</div>`;
+}
+
+function installBlock(){
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+  if(standalone) return '<b>Instalado.</b><p class="sub" style="margin:6px 0 0">Você está usando o aplicativo instalado.</p>';
+  if(deferredInstall) return '<b>Instalar no celular</b><p class="sub" style="margin:6px 0 10px">Adiciona o Rumo à Farda à tela inicial, abre em tela cheia e funciona sem internet.</p><button class="btn gold" data-a="install">INSTALAR NO CELULAR</button>';
+  return '<b>Instalar no celular</b><p class="sub" style="margin:6px 0 0">No Chrome do Android, toque nos três pontos (menu) e escolha "Instalar app" ou "Adicionar à tela inicial". A opção só aparece quando o app está publicado em HTTPS (por exemplo, no GitHub Pages). Na prévia do Claude ela não funciona.</p>';
+}
+function viewProfile(){
+  const p=me(); const dl=daysLeft(p);
+  return `<h1>Perfil</h1><p class="sub">Dados e configurações do candidato neste aparelho.</p>
+  <div class="card"><label>Nome de exibição</label><input id="pn" maxlength="30" value="${esc(p.name)}">
+    <label>Meta diária (questões)</label><select id="pg">${[5,10,15,20].map(n=>`<option value="${n}" ${n===p.goal?'selected':''}>${n}</option>`).join('')}</select>
+    <label>Data oficial da prova (deixe vazio se ainda não estiver confirmada)</label><input id="pd" type="date" value="${esc(p.examDate)}">
+    <button class="btn" data-a="save-profile">SALVAR</button>
+    ${dl!==null?`<p class="tag" style="margin-top:10px">${dl>=0?`Faltam ${dl} dias para a data informada.`:'A data informada já passou.'}</p>`:''}</div>
+  <h2>Candidatos neste aparelho</h2>
+  ${db.profiles.map(x=>`<div class="card row"><div><b>${esc(x.name)}</b>${x.id===p.id?' <span class="chip">atual</span>':''}<div class="tag">${esc(level(x.xp).name)} · ${x.xp} XP</div></div>${x.id===p.id?'':`<button class="btn small ghost" data-a="switch" data-id="${x.id}">Trocar</button>`}</div>`).join('')}
+  ${db.profiles.length<2?`<div class="card"><label>Segundo candidato: nome</label><input id="p2" maxlength="30" placeholder="Nome de exibição"><button class="btn ghost" data-a="add-profile">ADICIONAR CANDIDATO</button></div>`:''}
+  <h2>Aplicativo no celular</h2>
+  <div class="card">${installBlock()}</div>
+  <h2>Questões e backup</h2>
+  <div class="card"><p class="sub">Importe questões validadas em JSON. Cada item precisa de: subject (${SUBJECTS.map(s=>s.id).join(', ')}), topic, q, opts (4 textos), answer (0 a 3), exp, difficulty (facil, medio ou dificil) e source.</p>
+    <textarea id="imp" rows="5" placeholder='[{"subject":"mat","topic":"Frações","q":"...","opts":["A","B","C","D"],"answer":0,"exp":"...","difficulty":"facil","source":"Fonte verificada"}]'></textarea>
+    <button class="btn ghost" data-a="import">IMPORTAR QUESTÕES</button>
+    <button class="btn ghost" style="margin-top:8px" data-a="export">EXPORTAR BACKUP (JSON)</button><label style="display:block;margin-top:14px">Restaurar backup (substitui os dados deste aparelho)</label><input type="file" id="rf" accept=".json,application/json"></div>
+  <div class="card"><button class="btn ghost" data-a="reset" style="border-color:var(--bad);color:var(--bad)">ZERAR PROGRESSO DESTE CANDIDATO</button></div>`;
+}
+
+/* ---------- Ações ---------- */
+function beginSession(mode,title,ids,subj){
+  ids=ids.filter(id=>byId(id));
+  if(!ids.length){ toast('Nada disponível aqui por enquanto.'); return; }
+  S={mode,title,ids,i:0,sel:null,done:false,n:0,ok:0,gain:0,lastGain:0};
+  const p=me();
+  if(subj) p.last={subj};
+  save(); go('session');
+}
+function answer(){
+  const p=me(); const q=byId(S.ids[S.i]);
+  const r=applyAnswer(p,q,S.sel,S.mode==='review'||S.mode==='err');
+  S.done=true; S.n++; if(S.sel===q.answer) S.ok++;
+  S.gain+=r.gain; S.lastGain=r.gain;
+  save();
+  if(r.lvlUp) toast('Novo nível: '+level(p.xp).name+'!');
+  render();
+}
+function finishSim(auto){
+  if(!SIM) return;
+  clearInterval(ticker);
+  const p=me(); const qs=SIM.ids.map(byId).filter(Boolean);
+  let ok=0, wrong=0, blank=0, gain=0; const bySubj={}; const items=[];
+  qs.forEach(q=>{
+    bySubj[q.subject]=bySubj[q.subject]||{n:0,c:0};
+    bySubj[q.subject].n++;
+    const ans=SIM.ans[q.id];
+    if(ans===undefined){ blank++; items.push({q,ans:null}); return; }
+    const r=applyAnswer(p,q,ans,false); gain+=r.gain;
+    if(ans===q.answer){ ok++; bySubj[q.subject].c++; } else wrong++;
+    items.push({q,ans});
+  });
+  const total=qs.length;
+  const nota=pct(ok,total);
+  const sec=Math.round((Date.now()-SIM.start)/1000);
+  p.xp+=30; gain+=30;
+  p.sims.unshift({d:ymd(new Date()),total,ok,wrong,blank,nota,sec});
+  if(p.sims.length>50) p.sims.length=50;
+  RES={nota,total,ok,wrong,blank,sec,auto,gain,bySubj,items};
+  SIM=null;
+  save();
+  go('simres');
+}
+function startTicker(){
+  clearInterval(ticker);
+  ticker=setInterval(()=>{
+    if(!SIM){ clearInterval(ticker); return; }
+    const left=SIM.end-Date.now();
+    if(left<=0){ finishSim(true); return; }
+    const el=document.getElementById('clock');
+    if(el) el.textContent=fmt(left);
+  },1000);
+}
+function importQuestions(text){
+  let arr;
+  try{ arr=JSON.parse(text); }catch(e){ return 'JSON inválido.'; }
+  if(!Array.isArray(arr)) return 'O conteúdo precisa ser uma lista [ ].';
+  const ids=new Set(bank().map(q=>q.id));
+  let added=0; const errs=[];
+  arr.forEach((o,i)=>{
+    if(!o || typeof o!=='object'){ errs.push(`item ${i+1}: não é um objeto`); return; }
+    const bad=[];
+    if(!SUBJECTS.some(s=>s.id===o.subject)) bad.push('subject');
+    if(typeof o.topic!=='string'||!o.topic) bad.push('topic');
+    if(typeof o.q!=='string'||!o.q) bad.push('q');
+    if(!Array.isArray(o.opts)||o.opts.length!==4||o.opts.some(x=>typeof x!=='string'||!x)) bad.push('opts');
+    if(![0,1,2,3].includes(o.answer)) bad.push('answer');
+    if(typeof o.exp!=='string'||!o.exp) bad.push('exp');
+    if(!['facil','medio','dificil'].includes(o.difficulty)) bad.push('difficulty');
+    if(typeof o.source!=='string'||!o.source) bad.push('source');
+    if(o.id!==undefined && (typeof o.id!=='string' || !/^[A-Za-z0-9_-]{1,64}$/.test(o.id))) bad.push('id');
+    if(o.alt!==undefined && (!Array.isArray(o.alt) || o.alt.length!==4 || o.alt.some(x=>x!==null && typeof x!=='string'))) bad.push('alt');
+    if(bad.length){ errs.push(`item ${i+1}: ${bad.join(', ')}`); return; }
+    const id=o.id?String(o.id):'c'+uid();
+    if(ids.has(id)){ errs.push(`item ${i+1}: id repetido`); return; }
+    ids.add(id);
+    db.custom.push({id,subject:o.subject,topic:o.topic,q:o.q,opts:o.opts,answer:o.answer,exp:o.exp,difficulty:o.difficulty,source:o.source,alt:Array.isArray(o.alt)?o.alt:null});
+    added++;
+  });
+  save();
+  return `${added} questão(ões) importada(s).`+(errs.length?` Ignoradas: ${errs.slice(0,5).join('; ')}.`:'');
+}
+function restoreBackup(text){
+  let obj;
+  try{ obj=JSON.parse(text); }catch(e){ return 'Arquivo inválido: JSON não lido.'; }
+  if(!obj || obj.v!==1 || !Array.isArray(obj.profiles) || !Array.isArray(obj.custom)) return 'Backup inválido ou de outra versão.';
+  const okP=obj.profiles.every(p=>p && typeof p.id==='string' && typeof p.name==='string' && typeof p.xp==='number'
+    && Array.isArray(p.log) && Array.isArray(p.days) && Array.isArray(p.favs) && Array.isArray(p.sims)
+    && p.errors && typeof p.errors==='object' && p.correct && typeof p.correct==='object'
+    && p.reviewed && typeof p.reviewed==='object' && p.notes && typeof p.notes==='object');
+  if(!okP) return 'Backup com dados de candidatos incompletos.';
+  const okQ=obj.custom.every(q=>q && SUBJECTS.some(s=>s.id===q.subject) && Array.isArray(q.opts) && q.opts.length===4 && [0,1,2,3].includes(q.answer));
+  if(!okQ) return 'Backup com questões inválidas.';
+  if(!confirm('Substituir todos os dados deste aparelho pelo backup?')) return null;
+  db={v:1,profiles:obj.profiles,current:obj.profiles.some(p=>p.id===obj.current)?obj.current:obj.profiles[0].id,custom:obj.custom,sim:null,session:null};
+  SIM=null; S=null; save();
+  return 'Backup restaurado.';
+}
+function exportBackup(){
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='rumo-a-farda-backup-'+ymd(new Date())+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function act(a,b){
+  const p=me();
+  switch(a){
+    case 'create': {
+      const n=$('#nm').value.trim(); if(!n) return toast('Informe um nome.');
+      const np=newProfile(n,+$('#gl').value); db.profiles.push(np); db.current=np.id; save(); return go('home');
+    }
+    case 'mission': {
+      const subj=mission(p); if(!subj) return toast('Ainda não há questões cadastradas.');
+      return beginSession('study',subjName(subj),pickQuestions(p,subj,p.goal),subj);
+    }
+    case 'continue': {
+      if(S) return go('session');
+      if(!p.last) return toast('Escolha uma matéria para começar.');
+      return beginSession('study',subjName(p.last.subj),pickQuestions(p,p.last.subj,p.goal),p.last.subj);
+    }
+    case 'subj': return beginSession('study',subjName(b.dataset.s),pickQuestions(p,b.dataset.s,p.goal),b.dataset.s);
+    case 'quick': return beginSession('study','Treino rápido',pickQuestions(p,null,+b.dataset.n),null);
+    case 'review': return beginSession('review','Revisões de hoje',dueReviews(p),null);
+    case 'err-all': return beginSession('err','Meus erros',Object.keys(p.errors),null);
+    case 'fav-all': return beginSession('study','Favoritos',p.favs.slice(),null);
+    case 'tab': TAB=b.dataset.t; return render();
+    case 'pick': S.sel=+b.dataset.k; return render();
+    case 'confirm': return answer();
+    case 'next': S.i++; S.sel=null; S.done=false; save(); return render();
+    case 'fav': { const id=S.ids[S.i]; toggle(p.favs,id); save(); return render(); }
+    case 'exit': S=null; save(); return go('study');
+    case 'rm-err': delete p.errors[b.dataset.id]; save(); return render();
+    case 'rm-fav': p.favs=p.favs.filter(x=>x!==b.dataset.id); save(); return render();
+    case 'sim-start': {
+      const avail=bank().length;
+      const qty=Math.max(1,Math.min(+$('#sq').value||1,avail));
+      const mins=Math.max(1,Math.min(300,+$('#sm').value||30));
+      const ids=pickQuestions(p,null,qty);
+      if(!ids.length) return toast('Sem questões cadastradas.');
+      SIM={ids,ans:{},flag:{},i:0,start:Date.now(),end:Date.now()+mins*60000};
+      save(); startTicker(); return go('prova');
+    }
+    case 'simpick': { const q=byId(SIM.ids[SIM.i]); SIM.ans[q.id]=+b.dataset.k; save(); return render(); }
+    case 'simgo': SIM.i=+b.dataset.k; save(); return render();
+    case 'simprev': SIM.i=Math.max(0,SIM.i-1); save(); return render();
+    case 'simnext': SIM.i=Math.min(SIM.ids.length-1,SIM.i+1); save(); return render();
+    case 'simflag': { const id=SIM.ids[SIM.i]; SIM.flag[id]=!SIM.flag[id]; save(); return render(); }
+    case 'simfin': if(confirm('Finalizar o simulado agora?')) finishSim(false); return;
+    case 'res-close': RES=null; return go('sim');
+    case 'save-profile': {
+      const n=$('#pn').value.trim(); if(!n) return toast('O nome não pode ficar vazio.');
+      p.name=n; p.goal=+$('#pg').value; p.examDate=$('#pd').value||''; save(); toast('Perfil salvo.'); return render();
+    }
+    case 'switch': db.current=b.dataset.id; save(); return go('home');
+    case 'add-profile': {
+      const n=$('#p2').value.trim(); if(!n) return toast('Informe o nome.');
+      if(db.profiles.length>=2) return toast('Limite de 2 candidatos.');
+      db.profiles.push(newProfile(n,10)); save(); toast('Candidato criado.'); return render();
+    }
+    case 'import': { const msg=importQuestions($('#imp').value); toast(msg); return render(); }
+    case 'export': return exportBackup();
+    case 'install': {
+      if(!deferredInstall) return;
+      deferredInstall.prompt();
+      deferredInstall.userChoice.finally(()=>{ deferredInstall=null; render(); });
+      return;
+    }
+    case 'restore-none': return;
+    case 'reset': {
+      if(!confirm('Apagar todo o progresso deste candidato? Esta ação não pode ser desfeita.')) return;
+      const id=p.id; Object.assign(p,newProfile(p.name,p.goal),{id}); save(); toast('Progresso zerado.'); return render();
+    }
+  }
+}
+
+/* ---------- Eventos e inicialização ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a],[data-go]');
+  if(!b || b.disabled) return;
+  if(b.dataset.go){
+    if(b.dataset.go==='sim' && SIM) return go('prova');
+    return go(b.dataset.go);
+  }
+  act(b.dataset.a,b);
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t && t.id==='rf' && t.files && t.files[0]){
+    const r=new FileReader();
+    r.onload=()=>{ const msg=restoreBackup(String(r.result)); if(msg) toast(msg); render(); };
+    r.readAsText(t.files[0]);
+    return;
+  }
+  if(t && t.dataset && t.dataset.note && me()){
+    me().notes[t.dataset.note]=t.value.slice(0,500); save(); toast('Anotação salva.');
+  }
+});
+
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if(VIEW==='profile') render(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; toast('Aplicativo instalado.'); render(); });
+if(SIM) startTicker();
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+render();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+})();
+</script>
+</body>
+</html>
