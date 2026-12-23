@@ -1,5 +1,5 @@
-const CACHE = 'rumo-a-farda-v3';
-const ASSETS = ['./', './index.html', './questions.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'rumo-a-farda-v4';
+const ASSETS = ['./', './index.html', './questions.js', './manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
