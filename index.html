@@ -346,14 +346,36 @@ function viewSetup(){
   <p class="tag" style="margin-top:12px">O perfil fica neste aparelho e não tem senha. A autenticação segura e a sincronização entre celulares dependem do backend (Supabase), que ainda não está integrado.</p></div>`;
 }
 
+/* Frases próprias do app, uma por dia. */
+const PHRASES=['A farda começa no dia em que ninguém está vendo você estudar.','Uma questão por vez também chega ao dia da posse.','Disciplina é voltar amanhã, mesmo sem vontade.','Erro revisado hoje é ponto ganho na prova.','Quem treina o ponto fraco sobe na classificação.','Constância vale mais que uma maratona de vez em quando.','Imagine o seu nome na lista. Agora faça a próxima questão.'];
+/* Matéria que mais rende estudar: peso na prova × o que ainda falta acertar. */
+function focusSubject(p){
+  return SUBJECTS.map(s=>{ const st=statsOf(p,x=>x.s===s.id); return {s,st,score:FORMAT[s.id]*(1-(st.n?st.c/st.n:0))}; }).sort((a,b)=>b.score-a.score)[0];
+}
+function dashboard(p){
+  const all=statsOf(p), today=p.log.filter(x=>x.t>=startOfDay()), left=Math.max(0,p.goal-today.length);
+  const days=[]; for(let k=6;k>=0;k--){ const d=new Date(); d.setDate(d.getDate()-k); d.setHours(0,0,0,0); const e=new Date(d); e.setDate(e.getDate()+1);
+    days.push({l:'DSTQQSS'[d.getDay()], n:p.log.filter(x=>x.t>=d.getTime()&&x.t<e.getTime()).length}); }
+  const mx=Math.max(1,...days.map(x=>x.n)), week=days.reduce((a,x)=>a+x.n,0), f=focusSubject(p), run=streak(p);
+  const msg = !all.n ? 'Seu painel começa na primeira resposta. Faça 5 questões agora.'
+    : left ? `${left===1?'Falta 1 questão':`Faltam ${left} questões`} para bater a meta de hoje. Você consegue.`
+    : 'Meta de hoje batida. Cada questão a mais é vantagem sua.';
+  return `<div class="card" style="border-left:4px solid var(--gold)"><b>${msg}</b><p class="sub" style="margin:6px 0 0">${PHRASES[Math.floor(startOfDay()/864e5)%PHRASES.length]}</p></div>
+  <div class="card"><div class="row" style="gap:14px;justify-content:flex-start">
+      <div style="width:88px;height:88px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ok) ${all.rate*3.6}deg,var(--line) 0)"><div style="width:68px;height:68px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:700;font-size:18px">${all.n?all.rate+'%':'—'}</div></div>
+      <div><b>Taxa de acertos</b><p class="tag" style="margin:4px 0 0">Acertos: ${all.c} · Respostas: ${all.n}</p><p class="tag" style="margin:2px 0 0">Sequência: ${run} ${run===1?'dia':'dias'} · Em 7 dias: ${week}</p></div></div>
+    <div class="row" style="margin-top:14px"><span>Meta de hoje</span><b>${Math.min(today.length,p.goal)}/${p.goal}</b></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,pct(today.length,p.goal))}%"></i></div>
+    <p class="tag" style="margin:14px 0 8px">Últimos 7 dias</p><div class="bars" style="height:70px">${days.map(x=>`<div style="height:${Math.round(x.n/mx*100)}%"><span>${x.l}</span></div>`).join('')}</div></div>
+  <div class="card"><b>Desempenho por matéria</b>
+    ${SUBJECTS.map(s=>{ const st=statsOf(p,x=>x.s===s.id); const cor=!st.n?'var(--line)':st.rate>=70?'var(--ok)':st.rate>=50?'var(--gold)':'var(--bad)';
+      return `<div class="row" style="margin-top:10px"><span>${esc(s.name)} <span class="tag">${FORMAT[s.id]} na prova</span></span><b>${st.n?st.rate+'%':'—'}</b></div><div class="bar" style="margin-top:4px"><i style="width:${st.rate}%;background:${cor}"></i></div>`; }).join('')}
+    <p class="sub" style="margin:14px 0 8px">Seu foco agora: <b>${esc(f.s.name)}</b>. São ${FORMAT[f.s.id]} questões na prova${f.st.n?` e você acerta ${f.st.rate}% aqui`:' e você ainda não treinou'}.</p>
+    <button class="btn" data-a="subj" data-s="${f.s.id}">TREINAR MEU FOCO</button></div>`;
+}
 function viewHome(){
   const p=me(); const L=level(p.xp);
   const prog = L.next ? pct(p.xp-L.cur, L.next-L.cur) : 100;
   const st=statsOf(p);
-  const subj=mission(p);
-  const avail=subj?bank().filter(q=>q.subject===subj).length:0;
-  const n=subj?Math.min(p.goal,avail):0;
-  const todayN=p.log.filter(x=>x.t>=startOfDay()).length;
   const weak=topicStats(p).slice(0,3);
   const dl=daysLeft(p);
   return `<div class="card hero">
@@ -364,16 +386,7 @@ function viewHome(){
     <div class="bar" style="margin-top:12px;background:rgba(255,255,255,.25)"><i style="width:${prog}%"></i></div>
     ${dl!==null?`<div class="sub" style="margin:10px 0 0">${dl>=0?`Faltam ${dl} dias para a prova`:'A data informada para a prova já passou'}</div>`:''}
   </div>
-  <div class="grid" style="margin-bottom:12px">
-    <div class="stat"><b>${streak(p)}</b><span>dias de sequência</span></div>
-    <div class="stat"><b>${Math.min(todayN,p.goal)}/${p.goal}</b><span>meta de hoje</span></div>
-    <div class="stat"><b>${st.n}</b><span>questões respondidas</span></div>
-    <div class="stat"><b>${st.n?st.rate+'%':'—'}</b><span>taxa de acertos</span></div>
-  </div>
-  <div class="card"><div class="tag">MISSÃO DE HOJE</div>
-    ${subj?`<h2 style="margin:4px 0 6px">${esc(subjName(subj))}</h2><p class="sub">${n} questões · cerca de ${Math.ceil(n*1.5)} min</p><button class="btn gold" data-a="mission">INICIAR TREINAMENTO</button>`
-          :`<p class="sub" style="margin:6px 0 0">Ainda não há questões cadastradas. Importe questões validadas em Perfil.</p>`}
-  </div>
+  ${dashboard(p)}
   <div class="card hero"><h2 style="color:#fff;margin:0 0 4px">TREINAMENTO</h2><p class="sub">Aulas curtas e treinos com explicação na hora.</p><button class="btn gold" data-go="train">COMEÇAR A TREINAR</button></div>
   ${planCard(p)}
   <button class="btn ghost" style="margin-bottom:12px" data-go="edital">EDITAL: O QUE JÁ DOMINO</button>
@@ -404,7 +417,7 @@ function viewStudy(){
         <p class="tag">${avail} questão(ões) cadastrada(s)</p>
         ${avail?`<button class="btn small" style="margin-top:8px" data-a="subj" data-s="${s.id}">Estudar</button>`:'<p class="tag">Sem questões validadas ainda. Importe em Perfil.</p>'}</div>`;
     }).join('');
-    h+=`<div class="card"><b>Treinamento rápido</b><p class="sub">Começa pelos assuntos que ainda não foram respondidos.</p>
+    h+=`<div class="card"><b>Treinamento rápido</b><p class="sub">Escolha a matéria e toque no tempo. Começa pelas questões que você ainda não respondeu.</p>${subjSelect()}
       <div class="row" style="gap:8px"><button class="btn ghost" data-a="quick" data-n="3">5 min</button><button class="btn ghost" data-a="quick" data-n="5">10 min</button><button class="btn ghost" data-a="quick" data-n="10">20 min</button></div></div>`;
   } else if(TAB==='revisar'){
     const due=dueReviews(p);
@@ -490,12 +503,13 @@ function gapQuestions(p){
   });
   return shuffle(ids);
 }
+const subjSelect=()=>`<label style="display:block;margin-top:8px">Matéria</label><select id="qs"><option value="">Todas</option>${SUBJECTS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>`;
 function viewTrain(){
   const p=me(); const weak=topicStats(p).filter(x=>x.rate<70).slice(0,3);
   const has=(s,tp)=>bank().filter(q=>q.subject===s&&q.topic===tp).length;
   return `<h1>Treinamento</h1><p class="sub">Escolha o tempo ou aprenda um assunto antes de praticar.</p>
   <button class="btn gold" style="margin-bottom:12px" data-go="edital">VER O EDITAL E O QUE FALTA</button>
-  <div class="card"><b>Treino por tempo</b><div class="row" style="gap:8px;margin-top:10px">${[[5,4],[10,8],[20,15]].map(x=>`<button class="btn" data-a="quick" data-n="${x[1]}">${x[0]} min</button>`).join('')}</div></div>
+  <div class="card"><b>Treino por tempo</b><p class="tag" style="margin:4px 0 0">1. Escolha a matéria. 2. Toque no tempo.</p>${subjSelect()}<div class="row" style="gap:8px;margin-top:10px">${[[5,4],[10,8],[20,15]].map(x=>`<button class="btn" data-a="quick" data-n="${x[1]}">${x[0]} min</button>`).join('')}</div></div>
   <div class="card"><b>Treino personalizado</b><label style="display:block;margin-top:8px">Matéria</label>
     <select id="ts"><option value="">Todas</option>${SUBJECTS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
     <label>Quantidade de questões</label><select id="tn">${[5,10,15,20,30].map(n=>`<option ${n===10?'selected':''}>${n}</option>`).join('')}</select>
@@ -790,7 +804,7 @@ function act(a,b){
       return beginSession('study',subjName(p.last.subj),pickQuestions(p,p.last.subj,p.goal),p.last.subj);
     }
     case 'subj': return beginSession('study',subjName(b.dataset.s),pickQuestions(p,b.dataset.s,p.goal),b.dataset.s);
-    case 'quick': return beginSession('study','Treino rápido',pickQuestions(p,null,+b.dataset.n),null);
+    case 'quick': { const s=($('#qs')&&$('#qs').value)||null; return beginSession('study',s?subjName(s):'Treino rápido',pickQuestions(p,s,+b.dataset.n),s); }
     case 'review': return beginSession('review','Revisões de hoje',dueReviews(p),null);
     case 'err-all': return beginSession('err','Meus erros',Object.keys(p.errors),null);
     case 'fav-all': return beginSession('study','Favoritos',p.favs.slice(),null);
