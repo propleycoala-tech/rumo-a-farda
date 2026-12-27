@@ -80,6 +80,7 @@ nav button.on{color:var(--blue);font-weight:700}
 <script src="explanations.js"></script>
 <script src="lessons.js"></script>
 <script src="extra-questions.js"></script>
+<script src="cloud.js"></script>
 <script>
 (function(){
 'use strict';
@@ -150,16 +151,88 @@ function toast(msg){
 /* ---------- Persistência local ---------- */
 function load(){
   try{
-    const d=JSON.parse(localStorage.getItem(KEY));
+    const d=JSON.parse(localStorage.getItem(Cloud.key()));
     if(d && d.v===1){ d.custom=d.custom||[]; d.profiles=d.profiles||[]; return d; }
   }catch(e){}
   return {v:1,profiles:[],current:null,custom:[],sim:null};
 }
 function save(){
+  const p=me(); if(p) p.updatedAt=Date.now();
+  db.dirty=true; store(); scheduleSync();
+}
+function store(){
   db.sim = SIM || null;
   db.session = S || null;
-  try{ localStorage.setItem(KEY, JSON.stringify(db)); }
+  try{ localStorage.setItem(Cloud.key(), JSON.stringify(db)); }
   catch(e){ toast('Não foi possível salvar neste aparelho.'); }
+}
+
+/* ---------- Conta e nuvem ---------- */
+let syncing=null, syncTimer=null, synced=false, syncMsg='', duo=[];
+function scheduleSync(){ if(!Cloud.session) return; clearTimeout(syncTimer); syncTimer=setTimeout(syncNow,2500); }
+function summaryOf(p){ const a=statsOf(p); return {name:p.name.slice(0,40), xp:p.xp, answered:a.n, correct:a.c, days:streak(p)}; }
+function syncNow(){
+  if(!Cloud.session) return Promise.resolve();
+  if(syncing) return syncing.then(()=>db.dirty?syncNow():null);
+  const uid=Cloud.session.uid;
+  syncing=(async()=>{
+    try{
+      const local=()=>({profile:me(), custom:db.custom});
+      const m=await Cloud.sync(local);
+      if(!Cloud.session || Cloud.session.uid!==uid) return;
+      const fresh=Cloud.mergeProfile(me(), m.profile);
+      db.custom=m.custom;
+      if(fresh){ db.profiles=[fresh]; db.current=fresh.id; }
+      db.dirty=false; store();
+      if(fresh) await Cloud.push({profile:fresh, custom:db.custom}, summaryOf(fresh));
+      duo=await Cloud.partners() || [];
+      synced=true; syncMsg='Salvo na nuvem às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';
+    }catch(e){
+      db.dirty=true; store();
+      syncMsg=e.offline?'Sem internet. O progresso fica no aparelho e sobe quando a conexão voltar.':e.message;
+    }
+    // não redesenha durante respostas nem enquanto a pessoa digita
+    const typing=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if(!typing && ['home','duo','stats','profile'].includes(VIEW)) render();
+  })().finally(()=>{ syncing=null; });
+  return syncing;
+}
+/* Primeira entrada neste aparelho: aproveita o progresso feito antes do login (uma única vez). */
+function openAccount(){
+  const s=Cloud.session;
+  if(!localStorage.getItem(Cloud.key())){
+    try{
+      const old=JSON.parse(localStorage.getItem(Cloud.BASE));
+      if(old && old.v===1 && !old.claimed){
+        const p=old.profiles.find(x=>x.id===old.current)||old.profiles[0];
+        localStorage.setItem(Cloud.key(), JSON.stringify({v:1,profiles:p?[p]:[],current:p?p.id:null,custom:old.custom||[],sim:null}));
+        old.claimed=s.uid; localStorage.setItem(Cloud.BASE, JSON.stringify(old));
+      }
+    }catch(e){}
+  }
+  db=load(); SIM=db.sim||null; S=db.session||null; synced=false; duo=[]; syncMsg=''; VIEW='home';
+  if(SIM) startTicker();
+  render(); syncNow();
+}
+async function enter(create){
+  const email=$('#em').value.trim().toLowerCase(), pw=$('#pw').value;
+  if(!email || !pw) return toast('Informe e-mail e senha.');
+  if(create && pw.length<8) return toast('Crie uma senha com pelo menos 8 caracteres.');
+  if(create && pw!==$('#pw2').value) return toast('Repita a mesma senha no segundo campo.');
+  toast('Aguarde...');
+  try{ await (create?Cloud.signUp:Cloud.signIn)(email,pw); openAccount(); }
+  catch(e){ toast(e.message); }
+}
+function viewLogin(){
+  return `<div class="card hero" style="margin-top:24px"><h1 style="color:#fff">RUMO À FARDA</h1><p class="sub">SUA PREPARAÇÃO. SUA DISCIPLINA. SUA APROVAÇÃO.</p></div>
+  <div class="card"><h2 style="margin-top:0">Entrar</h2>
+  <label>E-mail</label><input id="em" type="email" autocomplete="username">
+  <label>Senha</label><input id="pw" type="password" autocomplete="current-password">
+  <button class="btn" data-a="login">ENTRAR</button>
+  <details style="margin-top:14px"><summary>Primeiro acesso? Criar minha senha</summary>
+  <p class="sub">Digite o e-mail e a senha nova acima (mínimo 8 caracteres), repita aqui e toque em CRIAR CONTA.</p>
+  <label>Repita a senha</label><input id="pw2" type="password" autocomplete="new-password">
+  <button class="btn ghost" data-a="signup">CRIAR CONTA</button></details></div>`;
 }
 function newProfile(name,goal){
   return {id:uid(),name,goal,examDate:'',xp:0,days:[],log:[],correct:{},errors:{},reviewed:{},favs:[],notes:{},sims:[],last:null};
@@ -247,7 +320,12 @@ let VIEW = 'home', TAB = 'materias', RES = null, ticker = null, deferredInstall 
 function go(v){ VIEW=v; render(); window.scrollTo(0,0); }
 
 function render(){
-  if(!db.profiles.length){ $('#nav').style.display='none'; $('#app').innerHTML=viewSetup(); return; }
+  if(!Cloud.session){ $('#nav').style.display='none'; $('#app').innerHTML=viewLogin(); return; }
+  if(!db.profiles.length){
+    $('#nav').style.display='none';
+    $('#app').innerHTML=synced?viewSetup():`<div class="card" style="margin-top:24px"><b>Buscando seu progresso...</b><p class="sub">${esc(syncMsg||'Aguarde um instante.')}</p><button class="btn" data-a="sync">TENTAR DE NOVO</button><button class="btn ghost" style="margin-top:8px" data-a="logout">SAIR</button></div>`;
+    return;
+  }
   if(!me()){ db.current=db.profiles[0].id; save(); }
   $('#nav').style.display='flex';
   const map={home:viewHome,train:viewTrain,study:viewStudy,session:viewSession,sim:viewSimSetup,prova:viewProva,simres:viewSimRes,duo:viewDuo,stats:viewStats,profile:viewProfile};
@@ -373,21 +451,11 @@ function planCard(p){
   const unseen=bank().filter(q=>!p.correct[q.id]).length;
   return `<div class="card"><b>Plano até a prova</b><p class="sub" style="margin:6px 0 0">Faltam ${dl} dias. Você ainda não acertou ${unseen} das ${bank().length} questões. Sua meta: ${p.goal} por dia${dueReviews(p).length?`, mais ${dueReviews(p).length} revisões hoje`:''}.</p></div>`;
 }
-function myCode(p){
-  const st=statsOf(p);
-  return btoa(unescape(encodeURIComponent(JSON.stringify({rf:1,n:p.name,xp:p.xp,s:streak(p),q:st.n,r:st.rate,d:ymd(new Date())}))));
-}
-function readCode(c){
-  try{ const o=JSON.parse(decodeURIComponent(escape(atob(c.trim()))));
-    if(o.rf!==1||typeof o.n!=='string'||![o.xp,o.s,o.q,o.r].every(Number.isFinite)) return null;
-    return {n:o.n.slice(0,30),xp:o.xp,s:o.s,q:o.q,r:o.r,d:String(o.d).slice(0,10)}; }catch(e){ return null; }
-}
 function partnerCard(p){
-  const o=p.partner;
-  return `<div class="card"><b>Dupla em outro celular</b><p class="sub" style="margin:6px 0">Copie seu código e mande pelo WhatsApp. Cole aqui o código da outra pessoa. O placar muda quando um novo código é colado.</p>
-  <textarea rows="2" readonly id="mc">${myCode(p)}</textarea><button class="btn small" data-a="copy">Copiar meu código</button>
-  <label style="display:block;margin-top:10px">Código da dupla</label><textarea rows="2" id="pc"></textarea><button class="btn small ghost" data-a="partner">Atualizar placar</button>
-  ${o?`<div class="grid" style="margin-top:12px">${[[p.name,p.xp,streak(p),statsOf(p).n,statsOf(p).rate],[o.n,o.xp,o.s,o.q,o.r]].map((x,i)=>`<div class="stat" style="background:var(--bg)"><b>${esc(x[0])}</b><span>${x[1]} XP · ${x[2]} dias seguidos<br>${x[3]} respostas · ${x[4]}% de acerto${i?'<br>código de '+esc(o.d):''}</span></div>`).join('')}</div>`:''}</div>`;
+  const mine={name:p.name,xp:p.xp,days:streak(p),answered:statsOf(p).n,correct:statsOf(p).c};
+  return [mine].concat(duo).sort((a,b)=>b.xp-a.xp).map((x,i)=>`<div class="card"><div class="row"><b>${i+1}. ${esc(x.name)}</b><span class="tag">${x.xp} XP</span></div>
+    <div class="grid" style="margin-top:10px"><div class="stat"><b>${x.answered}</b><span>respostas</span></div><div class="stat"><b>${x.answered?pct(x.correct,x.answered)+'%':'—'}</b><span>de acerto</span></div><div class="stat"><b>${x.days}</b><span>dias seguidos</span></div></div>
+    ${x.updated_at?`<p class="tag" style="margin:8px 0 0">Atualizado em ${new Date(x.updated_at).toLocaleString('pt-BR')}</p>`:''}</div>`).join('');
 }
 function viewTrain(){
   const p=me(); const weak=topicStats(p).filter(x=>x.rate<70).slice(0,3);
@@ -491,30 +559,10 @@ function viewSimRes(){
 }
 
 function viewDuo(){
-  const ps=db.profiles;
-  if(ps.length<2){
-    return `<h1>Nossa Missão</h1><p class="sub">Ambiente compartilhado da dupla.</p>
-    ${partnerCard(me())}`;
-  }
-  const rows=ps.map(p=>{
-    const t=p.log.filter(x=>x.t>=startOfDay());
-    const c=t.filter(x=>x.ok).length;
-    return {p,today:t.length,tc:c,tr:pct(c,t.length),all:statsOf(p),xp:p.xp,streak:streak(p),lvl:level(p.xp)};
-  });
-  const sorted=[...rows].sort((a,b)=>b.tc-a.tc || b.tr-a.tr);
-  const tie = sorted.length>1 && sorted[0].tc===sorted[1].tc && sorted[0].tr===sorted[1].tr;
-  return `<h1>Nossa Missão</h1><p class="sub">Desafio do dia: vence quem acerta mais. Em caso de empate, vence a maior taxa de acerto. Responder muito sem acertar não basta.</p>
-  <div class="card"><div class="row"><b>Desafio de hoje</b><span class="tag">${tie?'Empate':'Líder: '+esc(sorted[0].p.name)}</span></div>
-  ${sorted.map((r,k)=>`<div class="row" style="margin-top:12px"><div><b>${k+1}. ${esc(r.p.name)}</b><div class="tag">${r.today} respondidas · ${r.tc} acertos · ${r.tr}% de acerto hoje</div></div><span class="chip">${r.lvl.name}</span></div>`).join('')}</div>
-  <h2>Comparativo geral</h2>
-  ${rows.map(r=>`<div class="card"><b>${esc(r.p.name)}</b>
-    <div class="grid" style="margin-top:10px">
-      <div class="stat"><b>${r.all.n}</b><span>questões respondidas</span></div>
-      <div class="stat"><b>${r.all.n?r.all.rate+'%':'—'}</b><span>taxa de acertos</span></div>
-      <div class="stat"><b>${r.xp}</b><span>XP</span></div>
-      <div class="stat"><b>${r.streak}</b><span>dias de sequência</span></div>
-    </div></div>`).join('')}
-  ${partnerCard(me())}`;
+  return `<h1>Nossa Missão</h1><p class="sub">Placar da dupla, atualizado pela internet.</p>
+  <button class="btn ghost" data-a="sync">ATUALIZAR PLACAR</button><p class="tag">${esc(syncMsg)}</p>
+  ${partnerCard(me())}
+  ${duo.length?'':'<div class="card empty">A outra pessoa aparece aqui depois de entrar na conta dela e criar o perfil.</div>'}`;
 }
 
 function viewStats(){
@@ -567,9 +615,12 @@ function viewProfile(){
     <label>Data da prova (14/02/2027 no edital 005/2026)</label><input id="pd" type="date" value="${esc(p.examDate||EXAM_DATE)}">
     <button class="btn" data-a="save-profile">SALVAR</button>
     ${dl!==null?`<p class="tag" style="margin-top:10px">${dl>=0?`Faltam ${dl} dias para a data informada.`:'A data informada já passou.'}</p>`:''}</div>
-  <h2>Candidatos neste aparelho</h2>
-  ${db.profiles.map(x=>`<div class="card row"><div><b>${esc(x.name)}</b>${x.id===p.id?' <span class="chip">atual</span>':''}<div class="tag">${esc(level(x.xp).name)} · ${x.xp} XP</div></div>${x.id===p.id?'':`<button class="btn small ghost" data-a="switch" data-id="${x.id}">Trocar</button>`}</div>`).join('')}
-  ${db.profiles.length<2?`<div class="card"><label>Segundo candidato: nome</label><input id="p2" maxlength="30" placeholder="Nome de exibição"><button class="btn ghost" data-a="add-profile">ADICIONAR CANDIDATO</button></div>`:''}
+  <h2>Minha conta</h2>
+  <div class="card"><b>${esc(Cloud.session.email)}</b><p class="sub" style="margin:6px 0">${esc(syncMsg||'Sincronizando...')}</p>
+    <button class="btn ghost" data-a="sync">SINCRONIZAR AGORA</button>
+    <label style="display:block;margin-top:12px">Nova senha</label><input id="np" type="password" autocomplete="new-password">
+    <button class="btn ghost" data-a="password">TROCAR SENHA</button>
+    <button class="btn ghost" style="margin-top:8px" data-a="logout">SAIR DA CONTA</button></div>
   ${medalsCard(p)}
   <h2>Aplicativo no celular</h2>
   <div class="card">${installBlock()}</div>
@@ -737,16 +788,20 @@ function act(a,b){
       const n=$('#pn').value.trim(); if(!n) return toast('O nome não pode ficar vazio.');
       p.name=n; p.goal=+$('#pg').value; p.examDate=$('#pd').value||''; save(); toast('Perfil salvo.'); return render();
     }
-    case 'switch': db.current=b.dataset.id; save(); return go('home');
-    case 'add-profile': {
-      const n=$('#p2').value.trim(); if(!n) return toast('Informe o nome.');
-      if(db.profiles.length>=2) return toast('Limite de 2 candidatos.');
-      db.profiles.push(newProfile(n,10)); save(); toast('Candidato criado.'); return render();
+    case 'login': return enter(false);
+    case 'signup': return enter(true);
+    case 'sync': toast('Sincronizando...'); return syncNow().then(()=>toast(syncMsg));
+    case 'password': {
+      const v=$('#np').value; if(v.length<8) return toast('Use pelo menos 8 caracteres.');
+      return Cloud.changePassword(v).then(()=>{ $('#np').value=''; toast('Senha alterada.'); }, e=>toast(e.message));
     }
+    case 'logout': return syncNow().then(()=>{
+      if(db.dirty && !confirm('Há progresso que ainda não subiu para a nuvem. Ele continua guardado neste aparelho. Sair mesmo assim?')) return;
+      clearTimeout(syncTimer); clearInterval(ticker);
+      return Cloud.signOut().then(()=>{ db={v:1,profiles:[],current:null,custom:[],sim:null}; SIM=null; S=null; render(); });
+    });
     case 'import': { const msg=importQuestions($('#imp').value); toast(msg); return render(); }
     case 'export': return exportBackup();
-    case 'copy': { const el=$('#mc'); el.select(); (navigator.clipboard?navigator.clipboard.writeText(el.value):Promise.reject()).then(()=>toast('Código copiado.'),()=>toast('Selecione o texto e copie.')); return; }
-    case 'partner': { const o=readCode($('#pc').value); if(!o) return toast('Código inválido.'); p.partner=o; save(); return render(); }
     case 'custom': { const s=$('#ts').value; return beginSession('study','Treino personalizado',pickQuestions(p,s||null,+$('#tn').value),s||null); }
     case 'topic': { const ids=shuffle(bank().filter(q=>q.subject===b.dataset.s&&q.topic===b.dataset.tp).map(q=>q.id)).slice(0,15); return beginSession('study',b.dataset.tp,ids,null); }
     case 'sim-official': {
@@ -767,7 +822,7 @@ function act(a,b){
     case 'restore-none': return;
     case 'reset': {
       if(!confirm('Apagar todo o progresso deste candidato? Esta ação não pode ser desfeita.')) return;
-      const id=p.id; Object.assign(p,newProfile(p.name,p.goal),{id}); save(); toast('Progresso zerado.'); return render();
+      const id=p.id; Object.assign(p,newProfile(p.name,p.goal),{id,resetAt:Date.now()}); save(); toast('Progresso zerado.'); return render();
     }
   }
 }
@@ -799,7 +854,9 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferr
 window.addEventListener('appinstalled', () => { deferredInstall = null; toast('Aplicativo instalado.'); render(); });
 if(SIM) startTicker();
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
-render();
+window.addEventListener('online', syncNow);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) syncNow(); });
+render(); syncNow();
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 })();
 </script>

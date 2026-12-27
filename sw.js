@@ -1,5 +1,5 @@
-const CACHE = 'rumo-a-farda-v6';
-const ASSETS = ['./', './index.html', './questions.js', './explanations.js', './lessons.js', './extra-questions.js', './manifest.json'];
+const CACHE = 'rumo-a-farda-v7';
+const ASSETS = ['./', './index.html', './questions.js', './explanations.js', './lessons.js', './extra-questions.js', './cloud.js', './manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -15,7 +15,8 @@ self.addEventListener('activate', e => {
 
 // Rede primeiro: a versão nova chega quando há internet; sem internet usa o cache.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  // dados da conta nunca vão para o cache
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request).then(res => {
       const copy = res.clone();
