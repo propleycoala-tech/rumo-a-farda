@@ -1,5 +1,5 @@
-const CACHE = 'rumo-a-farda-v5';
-const ASSETS = ['./', './index.html', './questions.js', './explanations.js', './lessons.js', './manifest.json'];
+const CACHE = 'rumo-a-farda-v6';
+const ASSETS = ['./', './index.html', './questions.js', './explanations.js', './lessons.js', './extra-questions.js', './manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
