@@ -81,6 +81,7 @@ nav button.on{color:var(--blue);font-weight:700}
 <script src="lessons.js"></script>
 <script src="extra-questions.js"></script>
 <script src="cloud.js"></script>
+<script src="edital.js"></script>
 <script>
 (function(){
 'use strict';
@@ -139,7 +140,8 @@ const shuffle = a => a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x
 const toggle = (arr,v) => { const i=arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); };
 const fmt = ms => { const s=Math.floor(Math.max(0,ms)/1000); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
 const subjName = id => (SUBJECTS.find(s=>s.id===id)||{name:id}).name;
-const bank = () => BUILTIN.concat(OFFICIAL, EXTRA, db.custom);
+EDITAL.tag(BUILTIN.concat(OFFICIAL, EXTRA));
+const bank = () => BUILTIN.concat(OFFICIAL, EXTRA, EDITAL.questions, db.custom);
 const byId = id => bank().find(q=>q.id===id) || null;
 const me = () => db.profiles.find(p=>p.id===db.current) || null;
 
@@ -328,9 +330,9 @@ function render(){
   }
   if(!me()){ db.current=db.profiles[0].id; save(); }
   $('#nav').style.display='flex';
-  const map={home:viewHome,train:viewTrain,study:viewStudy,session:viewSession,sim:viewSimSetup,prova:viewProva,simres:viewSimRes,duo:viewDuo,stats:viewStats,profile:viewProfile};
+  const map={home:viewHome,train:viewTrain,study:viewStudy,session:viewSession,edital:viewEdital,sim:viewSimSetup,prova:viewProva,simres:viewSimRes,duo:viewDuo,stats:viewStats,profile:viewProfile};
   $('#app').innerHTML=(map[VIEW]||viewHome)();
-  const navKey={home:'home',train:'study',stats:'home',study:'study',session:'study',sim:'sim',prova:'sim',simres:'sim',duo:'duo',profile:'profile'}[VIEW]||'home';
+  const navKey={home:'home',train:'study',edital:'study',stats:'home',study:'study',session:'study',sim:'sim',prova:'sim',simres:'sim',duo:'duo',profile:'profile'}[VIEW]||'home';
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===navKey));
 }
 
@@ -374,6 +376,7 @@ function viewHome(){
   </div>
   <div class="card hero"><h2 style="color:#fff;margin:0 0 4px">TREINAMENTO</h2><p class="sub">Aulas curtas e treinos com explicação na hora.</p><button class="btn gold" data-go="train">COMEÇAR A TREINAR</button></div>
   ${planCard(p)}
+  <button class="btn ghost" style="margin-bottom:12px" data-go="edital">EDITAL: O QUE JÁ DOMINO</button>
   <div class="card"><b>Pontos a reforçar</b>
     ${weak.length?weak.map(t=>`<div class="row" style="margin-top:8px"><span>${esc(t.tp)} <span class="tag">${esc(subjName(t.s))}</span></span><b>${t.rate}%</b></div>`).join('')
       :`<p class="sub" style="margin:6px 0 0">Responda pelo menos 5 questões de um assunto para identificar pontos fracos.</p>`}
@@ -457,10 +460,41 @@ function partnerCard(p){
     <div class="grid" style="margin-top:10px"><div class="stat"><b>${x.answered}</b><span>respostas</span></div><div class="stat"><b>${x.answered?pct(x.correct,x.answered)+'%':'—'}</b><span>de acerto</span></div><div class="stat"><b>${x.days}</b><span>dias seguidos</span></div></div>
     ${x.updated_at?`<p class="tag" style="margin:8px 0 0">Atualizado em ${new Date(x.updated_at).toLocaleString('pt-BR')}</p>`:''}</div>`).join('');
 }
+/* Cobertura do edital: quanto de cada item já foi respondido. */
+function coverage(p){
+  const last={}; p.log.forEach(x=>last[x.q]=x.ok);
+  const all=bank();
+  return EDITAL.order.map(id=>{
+    const qs=all.filter(q=>q.item===id), seen=qs.filter(q=>q.id in last);
+    const ok=seen.filter(q=>last[q.id]).length;
+    return {...EDITAL.items[id], total:qs.length, seen:seen.length, ok, rate:pct(ok,seen.length),
+      status: !qs.length?'sem questões' : !seen.length?'não iniciado' : (ok>=qs.length*0.8?'dominado' : seen.length>=3&&pct(ok,seen.length)<70?'reforçar':'em andamento')};
+  });
+}
+function viewEdital(){
+  const c=coverage(me()), done=c.reduce((a,x)=>a+x.ok,0), total=c.reduce((a,x)=>a+x.total,0);
+  return `<h1>Edital</h1><p class="sub">Conteúdo do Anexo 01 do edital 005/2026, resumido por item. Confira o texto oficial.</p>
+  <div class="card"><div class="row"><b>Questões dominadas</b><span class="tag">${done} de ${total}</span></div><div class="bar" style="margin-top:8px"><i style="width:${pct(done,total)}%"></i></div>
+  <button class="btn gold" style="margin-top:10px" data-a="gaps">ATACAR O QUE FALTA</button></div>
+  ${SUBJECTS.map(s=>`<h2>${esc(s.name)} <span class="tag">${FORMAT[s.id]} na prova</span></h2>${c.filter(x=>x.s===s.id).map(x=>`<div class="card"><div class="row"><b>${esc(x.name)}</b><span class="tag">${x.status}</span></div>
+    ${x.total?`<div class="bar" style="margin:8px 0"><i style="width:${pct(x.ok,x.total)}%"></i></div><div class="row"><span class="tag">${x.ok} de ${x.total} certas</span><button class="btn small ghost" data-a="item" data-id="${x.id}">Treinar</button></div>`:'<p class="tag" style="margin:6px 0 0">Ainda não há questões. Estude pelo texto oficial.</p>'}</div>`).join('')}`).join('')}`;
+}
+/* Prioriza o que nunca foi respondido ou foi errado, respeitando o peso de cada matéria na prova. */
+function gapQuestions(p){
+  const last={}; p.log.forEach(x=>last[x.q]=x.ok);
+  const ids=[];
+  Object.keys(FORMAT).forEach(s=>{
+    const pool=shuffle(bank().filter(q=>q.subject===s && !last[q.id]));
+    pool.sort((a,b)=>(a.id in last?0:1)-(b.id in last?0:1));
+    ids.push(...pool.slice(0,Math.ceil(FORMAT[s]*0.3)).map(q=>q.id));
+  });
+  return shuffle(ids);
+}
 function viewTrain(){
   const p=me(); const weak=topicStats(p).filter(x=>x.rate<70).slice(0,3);
   const has=(s,tp)=>bank().filter(q=>q.subject===s&&q.topic===tp).length;
   return `<h1>Treinamento</h1><p class="sub">Escolha o tempo ou aprenda um assunto antes de praticar.</p>
+  <button class="btn gold" style="margin-bottom:12px" data-go="edital">VER O EDITAL E O QUE FALTA</button>
   <div class="card"><b>Treino por tempo</b><div class="row" style="gap:8px;margin-top:10px">${[[5,4],[10,8],[20,15]].map(x=>`<button class="btn" data-a="quick" data-n="${x[1]}">${x[0]} min</button>`).join('')}</div></div>
   <div class="card"><b>Treino personalizado</b><label style="display:block;margin-top:8px">Matéria</label>
     <select id="ts"><option value="">Todas</option>${SUBJECTS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
@@ -802,6 +836,9 @@ function act(a,b){
     });
     case 'import': { const msg=importQuestions($('#imp').value); toast(msg); return render(); }
     case 'export': return exportBackup();
+    case 'gaps': return beginSession('study','O que falta no edital',gapQuestions(p),null);
+    case 'item': { const it=EDITAL.items[b.dataset.id]; const seen=new Set(p.log.filter(x=>x.ok).map(x=>x.q));
+      const qs=shuffle(bank().filter(q=>q.item===it.id)).sort((x,y)=>seen.has(x.id)-seen.has(y.id)); return beginSession('study',it.name,qs.slice(0,15).map(q=>q.id),null); }
     case 'custom': { const s=$('#ts').value; return beginSession('study','Treino personalizado',pickQuestions(p,s||null,+$('#tn').value),s||null); }
     case 'topic': { const ids=shuffle(bank().filter(q=>q.subject===b.dataset.s&&q.topic===b.dataset.tp).map(q=>q.id)).slice(0,15); return beginSession('study',b.dataset.tp,ids,null); }
     case 'sim-official': {
@@ -837,6 +874,7 @@ document.addEventListener('click',e=>{
   }
   act(b.dataset.a,b);
 });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter' && ['em','pw'].includes(e.target.id)) enter(false); });
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t && t.id==='rf' && t.files && t.files[0]){
