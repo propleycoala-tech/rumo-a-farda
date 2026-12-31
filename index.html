@@ -610,7 +610,7 @@ function viewDuo(){
   return `<h1>Nossa Missão</h1><p class="sub">Placar da dupla, atualizado pela internet.</p>
   <button class="btn ghost" data-a="sync">ATUALIZAR PLACAR</button><p class="tag">${esc(syncMsg)}</p>
   ${partnerCard(me())}
-  ${duo.length?'':'<div class="card empty">A outra pessoa aparece aqui depois de entrar na conta dela e criar o perfil.</div>'}`;
+  ${duo.length?'':'<div class="card empty">Sua dupla, se você tiver uma, aparece aqui depois de entrar e criar o perfil. Contas individuais veem só o próprio placar.</div>'}`;
 }
 
 function viewStats(){
